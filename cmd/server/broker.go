@@ -37,6 +37,7 @@ type AuthSnapshot struct {
 type SessionInfo struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
+	ClientID string `json:"client_id"`
 	JID    string `json:"jid"`
 	State  string `json:"state"`
 	Paired bool   `json:"paired"`

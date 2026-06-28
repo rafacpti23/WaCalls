@@ -33,25 +33,25 @@ export const CallsPage = ({ sid }: { sid: string }) => {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       {/* Tabs */}
-      <div className="flex border-b border-border">
+      <div className="flex bg-card/40 p-1.5 rounded-[16px] border border-border/30 mb-8 w-fit shadow-[0_4px_16px_rgba(0,0,0,0.1)] backdrop-blur-2xl">
         <button
           onClick={() => setTab("calls")}
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+          className={`px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 ${
             tab === "calls"
-              ? "border-primary text-foreground"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.12)] border border-border/50"
+              : "text-muted-foreground hover:text-foreground hover:bg-white/5 border border-transparent"
           }`}
         >
           Discador / Chamadas
         </button>
         <button
           onClick={() => setTab("credentials")}
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+          className={`px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 ml-1 ${
             tab === "credentials"
-              ? "border-primary text-foreground"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.12)] border border-border/50"
+              : "text-muted-foreground hover:text-foreground hover:bg-white/5 border border-transparent"
           }`}
         >
           Integração / SIP
@@ -83,7 +83,7 @@ export const CallsPage = ({ sid }: { sid: string }) => {
           <OtherCallsList calls={others} />
         </div>
       ) : (
-        <div className="rounded-lg border border-border bg-card p-6 space-y-6">
+        <div className="rounded-2xl border border-border/50 bg-card/40 backdrop-blur-sm p-8 shadow-sm space-y-8">
           <div>
             <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground">
               <Key className="h-5 w-5 text-primary" /> Credenciais de API
@@ -91,7 +91,7 @@ export const CallsPage = ({ sid }: { sid: string }) => {
             <p className="text-xs text-muted-foreground mt-1">
               Use esta chave nos cabeçalhos das chamadas de API do sistema (`Authorization: Bearer &lt;API_Key&gt;`).
             </p>
-            <div className="flex gap-2 shadow-sm rounded border border-input bg-muted/20 px-3 py-2 mt-3 items-center justify-between font-mono text-sm">
+            <div className="flex gap-2 shadow-inner rounded-xl border border-border/60 bg-background/50 px-4 py-3 mt-4 items-center justify-between font-mono text-sm">
               <span className="truncate">{showSecret ? session?.api_key : "wac_????????????????????????????"}</span>
               <div className="flex items-center gap-2">
                 <button
@@ -120,22 +120,22 @@ export const CallsPage = ({ sid }: { sid: string }) => {
               Configure estas credenciais em seu Softphone ou Gateway SIP local para encaminhar chamadas via Asterisk.
             </p>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-sm">
-              <div className="rounded border border-border p-3 space-y-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5 text-sm">
+              <div className="rounded-xl border border-border/50 bg-background/40 p-4 space-y-1.5 shadow-sm">
                 <p className="text-xs text-muted-foreground">Usuário SIP</p>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-foreground font-semibold">{session?.sip_user || "sip_none"}</span>
                   <button onClick={() => copyToClipboard(session?.sip_user, "SIP User")} className="text-primary text-xs hover:underline">Copiar</button>
                 </div>
               </div>
-              <div className="rounded border border-border p-3 space-y-1">
+              <div className="rounded-xl border border-border/50 bg-background/40 p-4 space-y-1.5 shadow-sm">
                 <p className="text-xs text-muted-foreground">Senha SIP</p>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-foreground font-semibold">{showSecret ? session?.sip_pass : "????????"}</span>
                   <button onClick={() => copyToClipboard(session?.sip_pass, "SIP Pass")} className="text-primary text-xs hover:underline">Copiar</button>
                 </div>
               </div>
-              <div className="rounded border border-border p-3 md:col-span-2 space-y-1">
+              <div className="rounded-xl border border-border/50 bg-background/40 p-4 md:col-span-2 space-y-1.5 shadow-sm">
                 <p className="text-xs text-muted-foreground">Endereço Server SIP / URL</p>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-foreground">{sipUrl}</span>

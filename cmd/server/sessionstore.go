@@ -11,6 +11,7 @@ type sessionRow struct {
 	ID      string
 	Name    string
 	JID     string
+	ClientID string
 	APIKey  string
 	SIPUser string
 	SIPPass string
@@ -37,6 +38,7 @@ func newSessionStore(ctx context.Context, db *sql.DB) (*sessionStore, error) {
 	_, _ = db.ExecContext(ctx, `ALTER TABLE sessions ADD COLUMN sip_user TEXT`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE sessions ADD COLUMN sip_pass TEXT`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE sessions ADD COLUMN sip_url TEXT`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE sessions ADD COLUMN client_id TEXT`)
 	return &sessionStore{db: db}, nil
 }
 
@@ -53,7 +55,7 @@ func generateRandomString(length int) string {
 }
 
 func (s *sessionStore) list(ctx context.Context) ([]sessionRow, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, COALESCE(jid, ''), COALESCE(api_key, ''), COALESCE(sip_user, ''), COALESCE(sip_pass, ''), COALESCE(sip_url, '') FROM sessions ORDER BY rowid`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, COALESCE(jid, ''), COALESCE(client_id, ''), COALESCE(api_key, ''), COALESCE(sip_user, ''), COALESCE(sip_pass, ''), COALESCE(sip_url, '') FROM sessions ORDER BY rowid`)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +63,7 @@ func (s *sessionStore) list(ctx context.Context) ([]sessionRow, error) {
 	var updates []sessionRow
 	for rows.Next() {
 		var r sessionRow
-		if err := rows.Scan(&r.ID, &r.Name, &r.JID, &r.APIKey, &r.SIPUser, &r.SIPPass, &r.SIPURL); err != nil {
+		if err := rows.Scan(&r.ID, &r.Name, &r.JID, &r.ClientID, &r.APIKey, &r.SIPUser, &r.SIPPass, &r.SIPURL); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -83,14 +85,14 @@ func (s *sessionStore) list(ctx context.Context) ([]sessionRow, error) {
 	return out, err
 }
 
-func (s *sessionStore) insert(ctx context.Context, id, name string) (string, string, string, string, error) {
+func (s *sessionStore) insert(ctx context.Context, id, name, clientId string) (string, string, string, string, error) {
 	apiKey := "wac_" + generateRandomString(16)
 	sipUser := "sip_" + id[:8]
 	sipPass := generateRandomString(12)
 	sipURL := "127.0.0.1:5060" // Direct host
 
-	_, err := s.db.ExecContext(ctx, `INSERT INTO sessions (id, name, jid, api_key, sip_user, sip_pass, sip_url) VALUES (?, ?, NULL, ?, ?, ?, ?)`,
-		id, name, apiKey, sipUser, sipPass, sipURL)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO sessions (id, name, jid, client_id, api_key, sip_user, sip_pass, sip_url) VALUES (?, ?, NULL, ?, ?, ?, ?, ?)`,
+		id, name, clientId, apiKey, sipUser, sipPass, sipURL)
 	return apiKey, sipUser, sipPass, sipURL, err
 }
 
@@ -101,5 +103,11 @@ func (s *sessionStore) setJID(ctx context.Context, id, jid string) error {
 
 func (s *sessionStore) delete(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE id = ?`, id)
+	return err
+}
+
+func (s *sessionStore) updateConfig(ctx context.Context, id, name, clientID, sipUser, sipPass, sipURL string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE sessions SET name = ?, client_id = ?, sip_user = ?, sip_pass = ?, sip_url = ? WHERE id = ?`,
+		name, clientID, sipUser, sipPass, sipURL, id)
 	return err
 }

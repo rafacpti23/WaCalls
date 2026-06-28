@@ -22,6 +22,7 @@ import (
 )
 
 type Session struct {
+	ClientID string
 	SIPUser string
 	SIPPass string
 	SIPURL string
@@ -38,10 +39,11 @@ type Session struct {
 	auth AuthSnapshot
 }
 
-func newSession(mgr *SessionManager, id, name, apiKey, sipUser, sipPass, sipURL string, client *whatsmeow.Client) *Session {
+func newSession(mgr *SessionManager, id, name, clientId, apiKey, sipUser, sipPass, sipURL string, client *whatsmeow.Client) *Session {
 	s := &Session{
 		id:     id,
 		name:   name,
+		ClientID: clientId,
 		APIKey: apiKey,
 		SIPUser: sipUser,
 		SIPPass: sipPass,
@@ -260,7 +262,7 @@ func (s *Session) info() SessionInfo {
 	if id := s.client.Store.ID; id != nil {
 		jid = id.String()
 	}
-	return SessionInfo{ID: s.id, Name: s.name, JID: jid, State: a.State, Paired: a.Paired || jid != "", APIKey: s.APIKey, SIPUser: s.SIPUser, SIPPass: s.SIPPass, SIPURL: s.SIPURL}
+	return SessionInfo{ID: s.id, Name: s.name, ClientID: s.ClientID, JID: jid, State: a.State, Paired: a.Paired || jid != "", APIKey: s.APIKey, SIPUser: s.SIPUser, SIPPass: s.SIPPass, SIPURL: s.SIPURL}
 }
 
 func (s *Session) setBridge(callID string, b *Bridge) {

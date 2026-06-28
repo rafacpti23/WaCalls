@@ -108,7 +108,7 @@ func (m *SessionManager) Restore(ctx context.Context) error {
 			continue
 		}
 		client := whatsmeow.NewClient(device, m.waLogger)
-		s := newSession(m, row.ID, row.Name, row.APIKey, row.SIPUser, row.SIPPass, row.SIPURL, client)
+		s := newSession(m, row.ID, row.Name, row.ClientID, row.APIKey, row.SIPUser, row.SIPPass, row.SIPURL, client)
 		m.register(s)
 		if err := s.connect(ctx); err != nil {
 			m.log.Error("session connect failed", "session", row.ID, "err", err)
@@ -119,15 +119,15 @@ func (m *SessionManager) Restore(ctx context.Context) error {
 	return nil
 }
 
-func (m *SessionManager) Create(name string) (string, error) {
+func (m *SessionManager) Create(name string, clientId string) (string, error) {
 	id := newSessionID()
-	apiKey, sipUser, sipPass, sipUrl, err := m.store.insert(m.appCtx, id, name)
+	apiKey, sipUser, sipPass, sipUrl, err := m.store.insert(m.appCtx, id, name, clientId)
 	if err != nil {
 		return "", err
 	}
 	device := m.container.NewDevice()
 	client := whatsmeow.NewClient(device, m.waLogger)
-	s := newSession(m, id, name, apiKey, sipUser, sipPass, sipUrl, client)
+	s := newSession(m, id, name, clientId, apiKey, sipUser, sipPass, sipUrl, client)
 	m.register(s)
 	m.broker.emitSessionList(m.infos())
 	if err := s.startPairing(m.appCtx); err != nil {

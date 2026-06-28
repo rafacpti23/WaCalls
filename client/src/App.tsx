@@ -1,21 +1,23 @@
-import { useEffect } from "react";
-import { PlusCircle } from "lucide-react";
+﻿import { useEffect } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { CallsPage } from "@/pages/CallsPage";
+import { DashboardPage } from "@/pages/DashboardPage";
+import { DocsPage } from "@/pages/DocsPage";
 import { SessionPairing } from "@/components/domain/session/SessionPairing";
 import { SessionHeader } from "@/components/domain/session/SessionHeader";
 import { IncomingCallModal } from "@/components/domain/call/IncomingCallModal";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { ensureSessionsWired, useSessions } from "@/stores/sessions";
 import { ensureCallsWired } from "@/stores/calls";
 import { useTheme } from "@/stores/theme";
+import { useAppStore } from "@/stores/app";
 
 export const App = () => {
   const sessions = useSessions((s) => s.sessions);
   const activeId = useSessions((s) => s.activeId);
   const theme = useTheme((s) => s.theme);
+  const currentView = useAppStore((s) => s.currentView);
 
   useEffect(() => {
     ensureSessionsWired();
@@ -27,19 +29,17 @@ export const App = () => {
   return (
     <TooltipProvider delayDuration={200}>
       <AppShell>
-        {sessions.length === 0 ? (
-          <EmptyState
-            icon={<PlusCircle className="h-6 w-6" />}
-            title="No accounts yet"
-            description="Create your first WhatsApp account from the sidebar to start calling."
-          />
+        {currentView === "dashboard" ? (
+          <DashboardPage />
+        ) : currentView === "docs" ? (
+          <DocsPage />
         ) : active ? (
-          <div className="space-y-6">
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <SessionHeader session={active} />
             {active.paired ? <CallsPage sid={active.id} /> : <SessionPairing session={active} />}
           </div>
         ) : (
-          <EmptyState title="Select an account" description="Choose an account from the sidebar." />
+           <DashboardPage />
         )}
       </AppShell>
       <IncomingCallModal />

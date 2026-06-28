@@ -24,6 +24,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /api/sip/status", s.handleSIPStatus)
 	mux.HandleFunc("GET /api/sessions/{sid}/sip", s.handleSIPConfig)
 	mux.HandleFunc("POST /api/sessions/{sid}/sip", s.handleSIPConfig)
+	mux.HandleFunc("POST /api/sessions/{sid}/config", s.handleSessionConfig)
 	mux.HandleFunc("POST /api/sessions/{sid}/calls/{id}/webrtc", s.handleWebRTC)
 	mux.HandleFunc("POST /api/sessions/{sid}/calls/{id}/accept", s.handleAccept)
 	mux.HandleFunc("POST /api/sessions/{sid}/calls/{id}/reject", s.handleReject)
@@ -85,14 +86,16 @@ func (s *server) handleSessionList(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) handleSessionCreate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name string `json:"name"`
+		Name     string `json:"name"`
+		ClientID string `json:"client_id"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	name := strings.TrimSpace(body.Name)
 	if name == "" {
 		name = "Session"
 	}
-	id, err := s.sessions.Create(name)
+	clientId := strings.TrimSpace(body.ClientID)
+	id, err := s.sessions.Create(name, clientId)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -285,4 +288,55 @@ func normalizePhone(p string) string {
 		}
 	}
 	return b.String()
+}
+
+func (s *server) handleSessionConfig(w http.ResponseWriter, r *http.Request) {
+	sid := r.PathValue("sid")
+	sess := s.sessionByID(w, sid)
+	if sess == nil {
+		return
+	}
+
+	var body struct {
+		Name     string `json:"name"`
+		ClientID string `json:"client_id"`
+		SIPUser  string `json:"sip_user"`
+		SIPPass  string `json:"sip_pass"`
+		SIPURL   string `json:"sip_url"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		return
+	}
+
+	sess.mu.Lock()
+	if body.Name != "" {
+		sess.name = body.Name
+	}
+	// ClientID can be cleared if passed empty string!
+	sess.ClientID = body.ClientID
+	
+	if body.SIPUser != "" {
+		sess.SIPUser = body.SIPUser
+	}
+	if body.SIPPass != "" {
+		sess.SIPPass = body.SIPPass
+	}
+	if body.SIPURL != "" {
+		sess.SIPURL = body.SIPURL
+	}
+	
+	// Persist to DB
+	err := s.sessions.store.updateConfig(s.sessions.appCtx, sess.id, sess.name, sess.ClientID, sess.SIPUser, sess.SIPPass, sess.SIPURL)
+	sess.mu.Unlock()
+
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "db update failed: " + err.Error()})
+		return
+	}
+	
+	// Broadcast update
+	s.broker.emitSessionList(s.sessions.infos())
+	
+	writeJSON(w, http.StatusOK, map[string]string{"status": "updated"})
 }
