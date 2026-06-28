@@ -29,6 +29,7 @@ type Session struct {
 	APIKey string
 	id   string
 	name string
+	Avatar string
 	mgr  *SessionManager
 	log  *slog.Logger
 
@@ -123,6 +124,9 @@ func (s *Session) wireCall(cm *call.CallManager, callID string) {
 		if ac.rtpBridge != nil {
 			_ = ac.rtpBridge.WritePCM(pcm16)
 		}
+		if ac.recorder != nil {
+			ac.recorder.WriteAudio(pcm16, false) // Destino = False
+		}
 	}
 	cm.OnPeerVideo = func(au []byte) {
 		ac, ok := s.reg.get(callID)
@@ -185,6 +189,17 @@ func (s *Session) handleEvent(rawEvt any) {
 	case *events.Connected:
 		if id := s.client.Store.ID; id != nil {
 			_ = s.mgr.store.setJID(s.mgr.appCtx, s.id, id.String())
+			
+			// Fetch Avatar Assincronamente
+			go func() {
+				info, err := s.client.GetProfilePictureInfo(context.Background(), *id, &whatsmeow.GetProfilePictureParams{Preview: true})
+				if err == nil && info != nil {
+					s.mu.Lock()
+					s.Avatar = info.URL
+					s.mu.Unlock()
+					s.mgr.broker.emitSessionList(s.mgr.infos()) // Forca emissão pro client
+				}
+			}()
 		}
 		s.setAuth(AuthSnapshot{State: "open", Paired: true})
 	case *events.LoggedOut:
@@ -262,7 +277,7 @@ func (s *Session) info() SessionInfo {
 	if id := s.client.Store.ID; id != nil {
 		jid = id.String()
 	}
-	return SessionInfo{ID: s.id, Name: s.name, ClientID: s.ClientID, JID: jid, State: a.State, Paired: a.Paired || jid != "", APIKey: s.APIKey, SIPUser: s.SIPUser, SIPPass: s.SIPPass, SIPURL: s.SIPURL}
+	return SessionInfo{ID: s.id, Name: s.name, ClientID: s.ClientID, Avatar: s.Avatar, JID: jid, State: a.State, Paired: a.Paired || jid != "", APIKey: s.APIKey, SIPUser: s.SIPUser, SIPPass: s.SIPPass, SIPURL: s.SIPURL}
 }
 
 func (s *Session) setBridge(callID string, b *Bridge) {
@@ -286,6 +301,9 @@ func (s *Session) removeCall(callID string) {
 	}
 	if ac.rtpBridge != nil {
 		ac.rtpBridge.Close()
+	}
+	if ac.recorder != nil {
+		ac.recorder.Close()
 	}
 }
 

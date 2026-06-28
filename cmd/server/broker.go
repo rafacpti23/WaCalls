@@ -31,6 +31,7 @@ type CallRecord struct {
 type AuthSnapshot struct {
 	State  string `json:"state"`
 	Paired bool   `json:"paired"`
+	Avatar string `json:"avatar"`
 	QR     string `json:"qr,omitempty"`
 }
 
@@ -41,6 +42,7 @@ type SessionInfo struct {
 	JID    string `json:"jid"`
 	State  string `json:"state"`
 	Paired bool   `json:"paired"`
+	Avatar string `json:"avatar"`
 	APIKey string `json:"api_key"`
 	SIPUser string `json:"sip_user"`
 	SIPPass string `json:"sip_pass"`

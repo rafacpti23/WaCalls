@@ -81,7 +81,21 @@ func (s *server) handleEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleSessionList(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"sessions": s.sessions.infos()})
+	infos := s.sessions.infos()
+	clientFilter := r.URL.Query().Get("client_id")
+	
+	if clientFilter != "" {
+		var filtered []SessionInfo
+		for _, info := range infos {
+			// exact match or substring if you prefer, going with exact for strict API querying
+			if info.ClientID == clientFilter {
+				filtered = append(filtered, info)
+			}
+		}
+		infos = filtered
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"sessions": infos})
 }
 
 func (s *server) handleSessionCreate(w http.ResponseWriter, r *http.Request) {
@@ -223,6 +237,9 @@ func (s *server) doWebRTC(sess *Session, w http.ResponseWriter, r *http.Request)
 
 	bridge.OnBrowserPCM = func(pcm []float32) {
 		ac.cm.FeedCapturedPCM(pcm)
+		if ac.recorder != nil {
+			ac.recorder.WriteAudio(pcm, true) // Origem Local/Browser = True
+		}
 	}
 	bridge.OnBrowserVideo = func(au []byte) {
 		ac.cm.FeedCapturedVideo(au)

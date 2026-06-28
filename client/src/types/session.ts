@@ -4,6 +4,7 @@ export type SessionInfo = {
   id: string;
   name: string;
   client_id?: string;
+  avatar?: string;
   jid: string;
   state: SessionState;
   paired: boolean;

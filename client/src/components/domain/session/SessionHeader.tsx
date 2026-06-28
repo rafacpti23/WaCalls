@@ -67,8 +67,12 @@ export const SessionHeader = ({ session }: { session: SessionInfo }) => {
   return (
     <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 bg-card/20 backdrop-blur-2xl px-6 py-4 rounded-[24px] border border-border/30 shadow-[0_4px_24px_rgba(0,0,0,0.05)]">
       <div className="flex min-w-0 items-center justify-center gap-4">
-        <div className="h-12 w-12 rounded-[16px] bg-gradient-to-br from-emerald-400 to-primary shadow-lg shadow-primary/20 flex flex-col items-center justify-center text-white">
-          <span className="text-xl font-bold">{session.name.charAt(0).toUpperCase()}</span>
+        <div className="h-12 w-12 rounded-[16px] bg-gradient-to-br from-emerald-400 to-primary shadow-lg shadow-primary/20 flex flex-col items-center justify-center text-white overflow-hidden">
+          {session.avatar ? (
+            <img src={session.avatar} alt="Profile" className="h-full w-full object-cover" />
+          ) : (
+            <span className="text-xl font-bold">{session.name.charAt(0).toUpperCase()}</span>
+          )}
         </div>
         <div className="flex flex-col gap-1">
           <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{session.name}</h1>

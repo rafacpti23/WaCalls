@@ -10,6 +10,7 @@ type activeCall struct {
 	cm     *call.CallManager
 	bridge *Bridge
 	rtpBridge *SIPRTPBridge
+	recorder  *CallRecorder
 }
 
 type callRegistry struct {
